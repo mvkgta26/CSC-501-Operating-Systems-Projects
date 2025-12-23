@@ -1,0 +1,70 @@
+1. What are the advantages and disadvantages of each of the two scheduling policies? Also, give the advantages and disadvantages of the round-robin scheduling policy originally implemented in Xinu.
+Ans: 
+Exponential scheduling algorithm:
+Advantages: 
+    1. Reduce unfairness: The unfairness is reduced by randomizing the method of selecting processes. Although lower priority processes have higher chances of getting picked, 
+    higher priority processes still get a non-zero chance of getting picked in the lucky draw. This ensures that even higher priority processes get picked for sure, just with lower chances. 
+    2. Prevent starvation: By randomizing the scheduling process, it prevents starvation of lower priority process. Whereas in default round robin scheduling, the lower priority processes can directly compete and 
+    get picked over higher priority processes again and again, causing starvation.
+    3. Simple and fast: Implementing the exponential scheduler is relatively simple and fast: just input the value of lambda to an exponential random number generator and then choose a process 
+        based on that number.
+
+Disadvantages:
+    1. Unpredictable or randomness: The randomness can make the selection unpredictable, especially if run for shorter lengths of time. Since it is a lucky draw, the same
+    set of processes can run in different order in different instances.
+    2. Difficult to analyze or test: Since the selection is random, reproducing specific sequences for debugging will be hard.
+    3. Cannot maintain Sequence: For critical systems where the sequence between processes has to be deterministic and fixed, this will not work. Because there is randomness,
+    no fixed sequence can be guaranteed.
+
+Linux Scheduler:
+Advantages:
+    1. Deterministic: Compared to exponential scheduler, the linux scheduler quantums can be calculated and the sequence can be pre-determined based on calculations.
+    There is no randomness in choosing the process, so the proces sequence is deterministic.
+    2. Prevents starvation: Processes that dont finish or get to execute their quantum, get their quantum carried over to the next epoch, progressively increasing the chances of starved 
+    processes being selected over subsequent epochs.
+    3. Fairness: The quantum of each process is chosen based on their priority, so even lower priority processes get a non-zero quantum.
+    4. Dynamic: The priorities are calculated and recalculated dynamically, on the fly, based on how the processes run.
+
+Disadvantages:
+    1. Complex Implementation: have to track epochs, quantums within epochs and how quantums change thorugh different epochs. Requires a clock to run dynamically to track the run of 
+        of quantums.
+    2. Overhead for epoch and quantum management: The calculation and steps for computing quantums for processes within epochs, to run and save clock-time, can cause computation and 
+        time overhead in the scheduler Implementation.
+    3. Difficult to debug: Clock timer can make it difficult to debug the exact scenario in the scheduler.
+
+Original round-robin scheduler in Xinu
+Advantages:
+    1. Simple and predictable: Just give a fixed time slice to the process with the highest priority that is ready. There is no randomness or dynamic change of process priorities or time slices.
+    2. Good for systems where processes have relatively similar priorities: Since processes have similar or equal priorities they just execute in cycle, and there is not much of
+        starvation or unfairness problems in this scenario.
+
+
+    1. Starvation: Higher priority processes can get chosen over and over, preventing lower priority processes from executing for a long time or never letting them run at all.
+    2. Not adaptive or dynamic: Does not deal with problem of unfairness over time, as the time slice is always fixed and there are no real time dynamic recalculation of priorities or quantums.
+
+
+2. Describe how each scheduling algorithm ensures that the NULL process only ever runs when there are no other eligible processes
+Ans:
+    The below block takes care of running NULL process when there are no other eligible processes:
+    
+    if ( q[rdyhead].qnext == rdytail )
+    {  
+        // No other process is currently running, invoke the NULL process. 
+        if ((optr->pstate != PRCURR))
+        {
+            nptr = &proctab[NULLPROC]; // Get the pentry of the NULL process
+            currpid = NULLPROC;  // Update current process ID
+            
+            // Context Switch to the NULL process. No need to set pstate to PRCURR for NULLPROC because it is special
+            ctxsw((int)&optr->pesp, (int)optr->pirmask, (int)&nptr->pesp, (int)nptr->pirmask);
+        }
+
+        return OK;      // Dont execute further code. No scheduling to be done, because ready-que is empty
+    }
+
+    It checks if the ready-que is empty at the start of the scheduling and if no process is currently running,
+    the scheduler context switches to the NULL process.
+
+
+
+
